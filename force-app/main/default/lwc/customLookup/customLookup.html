@@ -1,0 +1,22 @@
+<template>
+    <lightning-card icon-name="standard:account" variant="base">
+      <p class="slds-var-p-horizontal_small">
+         <c-search-component
+                obj-name={typeAttributes.object}
+                icon-name={typeAttributes.icon}
+                label-name={typeAttributes.label}
+                placeholder={typeAttributes.placeholder} 
+                fields={typeAttributes.fields}
+                display-fields={typeAttributes.displayFields}
+                value-id={typeAttributes.valueId}
+                value-name={typeAttributes.valueName}
+                onlookup={handleLookup}
+                fields-to-create={fieldsToCreate} 
+                index={index}
+                create-record=false
+                current-record-id={typeAttributes.currentRecordId} >
+        </c-search-component>
+      </p>
+    </lightning-card>
+    
+</template>

@@ -1,7 +1,7 @@
 .parent-container{
     background: lightblue;
     position: relative;
-    height: 150px;
+    height: 250px;
     margin: 12px;
     padding: 12px;
     border-radius:12px;
@@ -50,4 +50,23 @@
 
 .normal-heading {
     color: inherit;
+}
+
+.text-container {
+    max-height: 100px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    scrollbar-color: #b3A6A6 #e5e7eb;
+}
+
+.button-container {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-top: auto;
+    padding-top: 8px;
 }

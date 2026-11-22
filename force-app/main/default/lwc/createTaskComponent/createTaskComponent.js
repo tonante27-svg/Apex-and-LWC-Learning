@@ -2,7 +2,7 @@
 
 import { LightningElement,wire,track,api } from 'lwc';
 import { CloseActionScreenEvent } from 'lightning/actions';
-import createToDoItem from '@salesforce/apex/ReminderService.createToDoItem';
+import upsertToDoItem from '@salesforce/apex/ReminderService.upsertToDoItem';
 import fetchPickListValues from '@salesforce/apex/ReminderService.fetchPickListValues';
 import Toast from 'lightning/toast';
 
@@ -14,9 +14,10 @@ export default class CreateTaskComponent extends LightningElement {
     priorityValue='';
     commentValue;
     isLoading=false;
+    objApiName;
 
     @api recordId;
-    @api recordToCreate ={
+    _recordToCreate ={
         "Status":"",
         "ActivityDate":null,
         "Subject":"",
@@ -26,6 +27,27 @@ export default class CreateTaskComponent extends LightningElement {
 
     @track statusOptions = [];
     @track priorityOptions = [];
+
+    @api
+    get recordToCreate() {
+        return this._recordToCreate;
+    }
+
+    set recordToCreate(value) {
+        this._recordToCreate = value
+            ? { ...value }
+            : {
+                Status: "",
+                ActivityDate: null,
+                Subject: "",
+                Description: "",
+                Priority: ""
+            };
+
+        console.log('=== RECEIVED TASK RECORD === ',
+            JSON.stringify(this._recordToCreate));
+    }
+
 
     //picklists - Status
     @wire(fetchPickListValues,{objApiName:"Task",fieldApiName:"Status"})
@@ -52,7 +74,11 @@ export default class CreateTaskComponent extends LightningElement {
         const fieldName = event.target.name;
         const fieldValue = event.detail?.value ?? event.target.value;
 
-        this.recordToCreate[fieldName] = fieldValue;
+       // this.recordToCreate[fieldName] = fieldValue;
+        this._recordToCreate = {
+        ...this._recordToCreate,
+        [fieldName]: fieldValue
+    };
     }   
 
     handleSubmit(event){
@@ -69,11 +95,9 @@ export default class CreateTaskComponent extends LightningElement {
                 if(!this.objApiName){
                         this.objApiName = 'Task';
                 }
-                if(this.recordId){// Edit Button 
-                    this.recordToCreate.Id = this.recordId;
-                }
+               
                 this.isLoading = true;
-                this.createNewRecord();
+                this.upsertRecord();
                         
             }
         }else if(event.currentTarget.name === 'cancel'){
@@ -96,9 +120,21 @@ export default class CreateTaskComponent extends LightningElement {
             console.log('INside validateRequiedInputTypes: ===> '+allValid);
             return allValid;
     }   
-    async createNewRecord(){
+    async upsertRecord(){
+        console.log('=== IN UPSERT RECORD ===');
         try{
-            let resultId = await createToDoItem({
+             const taskFields = {
+                Subject: this.recordToCreate.Subject,
+                ActivityDate: this.recordToCreate.ActivityDate,
+                Status: this.recordToCreate.Status,
+                Priority: this.recordToCreate.Priority,
+                Description: this.recordToCreate.Description
+            };
+
+            if (this.recordId) {
+                taskFields.Id = this.recordId;
+            }
+            let resultId = await upsertToDoItem({
                                         objApiName:this.objApiName,
                                         fieldValues:this.recordToCreate
             });

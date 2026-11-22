@@ -19,20 +19,37 @@ public with sharing class ReminderService {
         
     }
     @AuraEnabled
-    public static Id createToDoItem(String objApiName,Map<String,Object> fieldValues){
+    public static Id upsertToDoItem(String objApiName,Map<String,Object> fieldValues){
         try {
             // Get the SObject type dynamically
             Schema.SObjectType objType = Schema.getGlobalDescribe().get(objApiName);
             system.debug('=== OBJTYPE === '+objType);
 
-            // Instantiate the object
-                SObject newRecord = objType.newSObject();
+            // Retrieve the Id from the incoming map
+            Id recordId = (Id) fieldValues.get('Id');
+            SObject upsertedRecord;
+            if(recordId != null){
+                // Instantiate the object
+                 upsertedRecord = objType.newSObject(recordId);
+            }else{
+                // Instantiate the object
+                 upsertedRecord = objType.newSObject();
+            }
+
             Map<String, Schema.SObjectField> fieldMap = objType.getDescribe().fields.getMap();
             // Iterate through the Map
                 for (String fieldName : fieldValues.keySet()) {
+                       
+                    if (fieldName == 'Id' || fieldName == 'headingClass' || fieldName =='textClass') {
+                        continue;
+                    }
+                    // Ignore anything that isn't an actual SObject field
+                    if (!fieldMap.containsKey(fieldName)) {
+                        continue;
+                    }
                    Schema.DescribeFieldResult fieldDescribe =
                         fieldMap.get(fieldName).getDescribe();
-
+                        
                     Object fieldValue = fieldValues.get(fieldName);
 
                     if (fieldDescribe.getType() == Schema.DisplayType.Date
@@ -40,19 +57,19 @@ public with sharing class ReminderService {
 
                         fieldValue = Date.valueOf((String)fieldValue);
                     }
-                    newRecord.put(fieldName,fieldValue);
+                    upsertedRecord.put(fieldName,fieldValue);
                 }   
 
-            // Insert New Record
-            insert newRecord;
-            return (Id) newRecord.get('Id');
+            // Update/Insert  New Record
+            upsert upsertedRecord;
+            return (Id) upsertedRecord.get('Id');
             
         } catch (Exception e) {
             throw new AuraHandledException(e.getMessage());
         }
     }
 
-    @AuraEnabled(cacheable=true)
+    @AuraEnabled // (cacheable=true)
     public static List<Task> fetchToDoList(){
         try{
         return [

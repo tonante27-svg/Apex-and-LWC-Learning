@@ -1,0 +1,154 @@
+<template>
+    <lightning-card title="Manage Products" icon-name="standard:product" variant="base">
+        <lightning-button 
+          variant="brand"
+          label="+1 More Item" 
+          title="+1 More Item"
+          onclick={addRow}
+          slot="actions" 
+        ></lightning-button>
+        
+        <table aria-multiselectable="true"
+            class="slds-table slds-table_bordered slds-table_fixed-layout slds-table_resizable-cols"
+            role="grid"
+            aria-label="Example advanced table of Opportunities in actionable mode"
+        >
+            <thead>
+                <tr class="slds-line-height_reset">
+                    <th aria-sort="none" class="slds-is-resizable slds-is-sortable slds-cell_action-mode" scope="col">
+                        <a class="slds-th__action slds-text-link_reset" href="#" role="button" tabindex="0">
+                            <span class="slds-assistive-text">Sort by: </span>
+                            <div class="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+                                <span class="slds-truncate" title="Product">Product</span>
+                                <span class="slds-icon_container slds-icon-utility-arrowdown">
+                                    <svg
+                                        class="slds-icon slds-icon-text-default slds-is-sortable__icon"
+                                        aria-hidden="true"
+                                    >
+                                        <use xlink:href="/assets/icons/utility-sprite/svg/symbols.svg#arrowdown"></use>
+                                    </svg>
+                                </span>
+                            </div>
+                        </a>
+                        
+                    </th>
+                    <th aria-sort="none" class="slds-is-resizable slds-is-sortable slds-cell_action-mode" scope="col">
+                        <a class="slds-th__action slds-text-link_reset" href="#" role="button" tabindex="0">
+                            <span class="slds-assistive-text">Sort by: </span>
+                            <div class="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+                                <span class="slds-truncate" title="Quantity">Quantity</span>
+                                <span class="slds-icon_container slds-icon-utility-arrowdown">
+                                    <svg
+                                        class="slds-icon slds-icon-text-default slds-is-sortable__icon"
+                                        aria-hidden="true"
+                                    >
+                                        <use xlink:href="/assets/icons/utility-sprite/svg/symbols.svg#arrowdown"></use>
+                                    </svg>
+                                </span>
+                            </div>
+                        </a>
+                        
+                    </th>
+                    <th aria-sort="none" class="slds-is-resizable slds-is-sortable slds-cell_action-mode" scope="col">
+                        <a class="slds-th__action slds-text-link_reset" href="#" role="button" tabindex="0">
+                            <span class="slds-assistive-text">Sort by: </span>
+                            <div class="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+                                <span class="slds-truncate" title="Sales Price">Sales Price</span>
+                                <span class="slds-icon_container slds-icon-utility-arrowdown">
+                                    <svg
+                                        class="slds-icon slds-icon-text-default slds-is-sortable__icon"
+                                        aria-hidden="true"
+                                    >
+                                        <use xlink:href="/assets/icons/utility-sprite/svg/symbols.svg#arrowdown"></use>
+                                    </svg>
+                                </span>
+                            </div>
+                        </a>
+                        
+                    </th>
+                    <th aria-sort="none" class="slds-is-resizable slds-is-sortable slds-cell_action-mode" scope="col">
+                        <a class="slds-th__action slds-text-link_reset" href="#" role="button" tabindex="0">
+                            <span class="slds-assistive-text">Sort by: </span>
+                            <div class="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+                                <span class="slds-truncate" title="Date">Date</span>
+                                <span class="slds-icon_container slds-icon-utility-arrowdown">
+                                    <svg
+                                        class="slds-icon slds-icon-text-default slds-is-sortable__icon"
+                                        aria-hidden="true"
+                                    >
+                                        <use xlink:href="/assets/icons/utility-sprite/svg/symbols.svg#arrowdown"></use>
+                                    </svg>
+                                </span>
+                            </div>
+                        </a>
+                      
+                    </th>
+                    <th aria-sort="none" class="slds-is-resizable slds-is-sortable slds-cell_action-mode" scope="col">
+                        <a class="slds-th__action slds-text-link_reset" href="#" role="button" tabindex="0">
+                            <span class="slds-assistive-text">Sort by: </span>
+                            <div class="slds-grid slds-grid_vertical-align-center slds-has-flexi-truncate">
+                                <span class="slds-truncate" title="Line Description">Line Description</span>
+                                <span class="slds-icon_container slds-icon-utility-arrowdown">
+                                    <svg
+                                        class="slds-icon slds-icon-text-default slds-is-sortable__icon"
+                                        aria-hidden="true"
+                                    >
+                                        <use xlink:href="/assets/icons/utility-sprite/svg/symbols.svg#arrowdown"></use>
+                                    </svg>
+                                </span>
+                            </div>
+                        </a>
+                        <div class="slds-resizable">
+                           
+                        </div>
+                    </th>
+                   
+                   
+                    <th class="slds-cell_action-mode" scope="col" style="width: 3.25rem">
+                        <div class="slds-truncate slds-assistive-text" title="Actions">Actions</div>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <template lwc:if={records} for:each={records} for:item="record" for:index="index">    
+                    <tr key={record.rowKey} aria-selected="false" class="slds-hint-parent">
+                        <th class="slds-cell_action-mode" scope="row">
+                            <c-search-component
+                                obj-name="Product2"
+                                icon-name="standard:product"
+                                label-name="Product"
+                                placeholder="Search Product"
+                                fields={fields}
+                                disply-fields={displayFields}
+                                index ={index}
+                                onlookup={handleLookup}>
+                            </c-search-component>
+                        </th> 
+                        <td class="slds-cell_action-mode" role="gridcell">
+                            <lightning-input type="number" name="Quantity" variant="label-hidden" label="Quantity" required="true"></lightning-input>
+                        </td>
+                        <td class="slds-cell_action-mode" role="gridcell">
+                             <lightning-input type="number" formatter="currency" step="0.01" variant="label-hidden" label="Sales Price" name="UnitPrice" required="true"></lightning-input>
+                        </td>
+                        <td class="slds-cell_action-mode" role="gridcell">
+                            <lightning-input type="date" variant="label-hidden" label = "Date" name="ServiceDate" ></lightning-input>
+                        </td>
+                        <td class="slds-cell_action-mode" role="gridcell">
+                            <lightning-textarea type="textarea" variant="label-hidden" label="Description" name="Description" ></lightning-textarea>  
+                        </td>
+                        <td class="slds-cell_action-mode" role="gridcell">
+                            <lightning-button-icon 
+                                data-index={index} 
+                                data-row-key={record.rowKey} 
+                                class="delete-icon" 
+                                icon-name="utility:delete" 
+                                alternative-text="Delete row"
+                                onclick={deleteRow}>
+                            </lightning-button-icon>    
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+    </lightning-card>
+</template>
