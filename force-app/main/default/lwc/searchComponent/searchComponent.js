@@ -49,7 +49,6 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
     ICON_URL_CLOSE = '/apexpages/slds/latest/assets/icons/utility-sprite/svg/symbols.svg#close';
 
     connectedCallback(){
-        console.log('1. INITIAL FIELDS:', JSON.stringify(this.fields));
         let icons           = this.iconName.split(':');
         this.ICON_URL       = this.ICON_URL.replace('{0}',icons[0]);
         this.ICON_URL       = this.ICON_URL.replace('{1}',icons[1]);
@@ -82,8 +81,7 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
         if(fieldList.length > 2){
             this.field2 = fieldList[2].trim();
         }
-        
-        console.log('INITIAL FIELDS:', JSON.stringify(this.fields));
+
         let combinedFields = [];
         fieldList.forEach(field => {
             if( !this.fields.includes(field.trim()) ){
@@ -92,7 +90,6 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
         });
 
         this.fields = combinedFields.concat( JSON.parse(JSON.stringify(this.fields)) );
-        console.log('2. AFTER FIELD MERGE:', JSON.stringify(this.fields));
         console.log('=== INDEX ==== ' +this.index);
         if(this.valueId && this.valueName){
             this.selectedRecord = {

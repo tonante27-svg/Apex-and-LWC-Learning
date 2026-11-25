@@ -1,0 +1,8 @@
+SELECT Id,
+        Name,
+       Pricebook2Id,
+       Pricebook2.Name,
+       Product2Id,
+       Product2.Name,
+       UnitPrice
+FROM PricebookEntry

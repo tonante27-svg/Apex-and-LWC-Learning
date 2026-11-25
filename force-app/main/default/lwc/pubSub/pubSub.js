@@ -26,7 +26,7 @@ const unsubscribe= (eventName,callback) =>{
 /**
  * 
  * @param {string} eventName  - name of event to publish
- * @param {function} payload  - the payload list of he enevt to [ublish]
+ * @param {function} payload  - the payload list of the event to publish]
  */
 const publish= (eventName,payload) =>{
     if(store[eventName]){
