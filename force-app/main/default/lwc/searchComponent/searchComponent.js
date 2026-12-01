@@ -90,7 +90,6 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
         });
 
         this.fields = combinedFields.concat( JSON.parse(JSON.stringify(this.fields)) );
-        console.log('=== INDEX ==== ' +this.index);
         if(this.valueId && this.valueName){
             this.selectedRecord = {
                 FIELD1   : this.valueName,
@@ -98,6 +97,10 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
             }
         }
 
+    }
+
+    get isNotSelected(){
+        return !this.selectedRecord;
     }
 
     handleInputChange(event){
@@ -119,6 +122,7 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
                 .then(result => {
                     let stringResult = JSON.stringify(result);
                     let allResult    = JSON.parse(stringResult);
+                    console.log(allResult);
                     allResult.forEach( record => {
                         record.FIELD1       = record[this.field];
                         record.FIELD2       = record[this.field1];
@@ -141,7 +145,7 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
     }
 
     handleSelect(event){
-
+       console.log(event.currentTarget.dataset.recordId); 
         let recordId = event.currentTarget.dataset.recordId;
         let selectRecord = this.searchRecords.find((item) => {
             return item.Id === recordId;
@@ -185,13 +189,22 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
         this.dispatchEvent(selectedEvent);
     }
 
-    titleCase(string) {
-        var sentence = string.toLowerCase().split(" ");
-        for(var i = 0; i< sentence.length; i++){
-            sentence[i] = sentence[i][0].toUpperCase() + sentence[i].slice(1);
-        }
-        return sentence;
+    titleCase(str) {
+        if (!str) return '';
+        return str
+            .toLowerCase()
+            .split(' ')
+            .filter(Boolean)
+            .map(word => word[0].toUpperCase() + word.slice(1))
+            .join(' ');
     }
+    // titleCase(string) {
+    //     var sentence = string.toLowerCase().split(" ");
+    //     for(var i = 0; i< sentence.length; i++){
+    //         sentence[i] = sentence[i][0].toUpperCase() + sentence[i].slice(1);
+    //     }
+    //     return sentence;
+    // }
 
     handleNewRecord = event => {
         event.preventDefault();
@@ -210,7 +223,7 @@ export default class SearchComponent extends NavigationMixin(LightningElement) {
         this.hanleCreatedRecord(recordId);
     }
 
-    hanleCreatedRecord = (recordId) => {
+    handleCreatedRecord = (recordId) => {
         getRecentlyCreatedRecord({
             recordId   : recordId,
             fields     : this.fields,

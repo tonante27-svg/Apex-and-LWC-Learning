@@ -38,7 +38,7 @@
         <div class="slds-form-element__control">
             <div class="slds-combobox_container">
                 <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click" aria-expanded="false" aria-haspopup="listbox" role="combobox">
-                    <template if:false={selectedRecord}>
+                    <template lwc:if={isNotSelected}>
                         <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
                             <input type="text" onfocus={handleInputChange} onchange={handleInputChange} onkeyup={handleInputChange} onkeydown={handleInputChange}
                             class="slds-input slds-combobox__input"
@@ -68,7 +68,7 @@
                                         </span>
                                     </div>
                                 </li>
-                                <template if:true={searchRecords} for:each={searchRecords} for:item="record" for:index="index">
+                                <template lwc:if={searchRecords} for:each={searchRecords} for:item="record" for:index="index">
                                     <li onclick={handleSelect} role="presentation" class="slds-listbox__item" data-record-id={record.Id} key={record.Id}>
                                         <div data-id={record.Id} class="slds-media slds-listbox__option slds-listbox__option_entity slds-listbox__option_has-meta" role="option">
                                             <span class="slds-media__figure slds-listbox__option-icon">

@@ -35,5 +35,9 @@
         <members>*</members>
         <name>LightningMessageChannel</name>
     </types>
+     <types>
+        <members>*</members>
+        <name>FlexiPage</name>
+    </types>
     <version>68.0</version>
 </Package>

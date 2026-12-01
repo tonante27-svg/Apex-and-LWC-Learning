@@ -1,0 +1,2 @@
+SELECT Pricebook2Id FROM Opportunity
+            WHERE Id ='006VA00000ghmvdYAA'

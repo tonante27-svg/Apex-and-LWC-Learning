@@ -7,6 +7,12 @@
                 <identifier>c_helloWorld</identifier>
             </componentInstance>
         </itemInstances>
+        <itemInstances>
+            <componentInstance>
+                <componentName>c2pParentComponent</componentName>
+                <identifier>c_c2pParentComponent</identifier>
+            </componentInstance>
+        </itemInstances>
         <name>region1</name>
         <type>Region</type>
     </flexiPageRegions>
