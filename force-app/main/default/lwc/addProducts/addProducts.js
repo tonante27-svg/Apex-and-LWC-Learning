@@ -3,6 +3,8 @@ import listLineItems from '@salesforce/apex/AddProductService.queryLineItemRecor
 import getPriceBook from '@salesforce/apex/AddProductService.getPricebookId';
 import {deleteRecord} from  'lightning/uiRecordApi';
 import updatePriceBook2 from '@salesforce/apex/AddProductService.updatePriceBook2';
+import getPriceBookEntries from '@salesforce/apex/AddProductService.getPriceBookEntries';
+import submitProducts from '@salesforce/apex/AddProductService.submitProducts';
 import Toast from 'lightning/toast';
 export default class AddProducts extends LightningElement {
 
@@ -15,7 +17,8 @@ export default class AddProducts extends LightningElement {
     showModal = false;
     fields = ["Name","ProductCode","Family"];
     displayFields = 'Name, ProductCode, Family';
-    query='';
+    query=''
+    priceBookEntryMap ={}
 
     connectedCallback(){
         this.isLoading = true;
@@ -50,6 +53,17 @@ export default class AddProducts extends LightningElement {
         return record?.Pricebook2Id ?? record?.pricebook2Id ?? null;
     }
 
+    @wire(getPriceBookEntries, { pricebook2Id: '$pricebook2Id' })
+    wiredEntry({ data, error }) {
+        if (data) {
+            data.forEach((entry) => {   
+                this.priceBookEntryMap[entry.Product2Id] = entry.Id;
+            });
+        } else if (error) {
+            console.error('Error while fetching PriceBookEntry data from ', this.objectApiName, error);
+        }   
+     }
+
     @wire(getPriceBook, { query: '$priceBookQuery' })
     wiredPriceBook2Id({ data, error }) {
         if (data) {
@@ -61,16 +75,19 @@ export default class AddProducts extends LightningElement {
         this.isLoading = false;
     }
 
-    @wire(listLineItems,{query:'$query'})
-    wiredLineItems({data,error}){
-        if(data){
-           console.log(data);
-           this.records = JSON.parse(JSON.stringify(data));
-        }else if(error){
+    @wire(listLineItems, { query: '$query' })
+    wiredLineItems({ data, error }) {
+        if (data) {
+            this.records = data.map((row) => this.attachRowKey(row));
+            const hasEmptyRow = this.records.some((r) => !r.Id && !r.Product2Id);
+            if (!hasEmptyRow) {
+                this.addRow();
+            }
+            this.isLoading = false;
+        } else if (error) {
             console.error(error);
+            this.isLoading = false;
         }
-        this.isLoading = false;
-        this.addRow();
     }
 
     handleChoosePriceBook(){
@@ -108,12 +125,12 @@ export default class AddProducts extends LightningElement {
         const selectedPriceBookId = event?.detail?.pricebook2Id;
         if (selectedPriceBookId) {
             this.pricebook2Id = selectedPriceBookId;
-            this.handleUpdateRecord();
+            this.handleUpdatePriceBookRecord();
              this.isLoading = true;
         }
     }
 
-    async handleUpdateRecord(){
+    async handleUpdatePriceBookRecord(){
         try{
             await updatePriceBook2({pricebook2Id:this.pricebook2Id,objectApiName:this.objectApiName,recordId:this.recordId});
             this.displayToast('Success updating record','Opportunity Update Was Suuccessful','success');
@@ -138,25 +155,56 @@ export default class AddProducts extends LightningElement {
         }
     }
     
-    handleChange(event){
-        event.target.value;
-        let index = event.currentTarget.dataset.index;
-        let name = event.currentTarget.dataset.name;
-        let value = event.currentTarget.value;
-        this.records[index][name] = value;
-        console.log(this.records);
-    }
-    nextRowId = 0;
+    // handleChange(event) {
+    //     const index = Number(event.currentTarget.dataset.index);
+    //     const field = event.currentTarget.dataset.name;
+    //     if (index < 0 || !field) {
+    //         return;
+    //     }
 
+    //     let rawValue = event.target.value;
+    //     if (field === 'Quantity' || field === 'UnitPrice') {
+    //         rawValue = rawValue === '' || rawValue === null ? null : Number(rawValue);
+    //     }
+
+    //     this.records = this.records.map((row, idx) =>
+    //         idx === index ? { ...row, [field]: rawValue } : row
+    //     );
+    //     console.log('Records after change: ', JSON.stringify(this.records));
+    // }
+
+    handleChange(event) {
+        const rowKey = event.currentTarget.dataset.rowKey;
+        const fieldName = event.currentTarget.name;
+        const value = event.detail?.value ?? event.currentTarget.value;
+        console.log('handleChange:', { rowKey, fieldName, value });
+
+        this.records = this.records.map((row) =>
+            row.rowKey === rowKey ? { ...row, [fieldName]: value } : row
+        );
+    }
+
+    rowKeySeed = 0;
+    //Auxiloary method makes sure that each row has a unique key, even if the record does not have an Id yet.
+    withRowKey(row) {
+        this.rowKeySeed += 1;
+        return {
+            ...row,
+            rowKey: row.Id || `row-${this.rowKeySeed}`
+        };
+    }
+    //Adds a unique rowKey to each record in the records array.
     addRow() {
-        
-        this.records.push(
-            {
+        console.log('Adding new row');
+        this.records = [
+            ...this.records,
+            this.withRowKey({
                 Quantity: null,
                 Description: '',
                 UnitPrice: null,
                 ServiceDate: null
-            });
+            })
+        ];
     }
 
     deleteRow(event) {
@@ -186,6 +234,57 @@ export default class AddProducts extends LightningElement {
                 this.records.splice(index,1);
             }
     }
+
+    submitRecords(event){
+        console.log('Submitting Object Api Name: '+this.objectApiName);
+        event.preventDefault();
+         //Update of record already exists or insert if it does not exist. This is done in the Apex class AddProductService.
+        this.isLoading = true;
+        this.records.forEach((line) => {
+            if (!line.Id) {
+                line.PricebookEntryId = this.priceBookEntryMap[line.Product2Id] || null;
+                line.pricebook2Id = undefined;
+            }
+        });
+        console.log('Records to submit: ', JSON.stringify(this.records));
+        try{
+            const nonBlankRecords = this.records.filter((item) => {
+                const hasProduct = Boolean(item.Product2Id);
+                const hasQuantity = item.Quantity !== null && item.Quantity !== undefined && item.Quantity !== '';
+                const hasUnitPrice = item.UnitPrice !== null && item.UnitPrice !== undefined && item.UnitPrice !== '';
+                const hasServiceDate = Boolean(item.ServiceDate);
+                const hasDescription = typeof item.Description === 'string' && item.Description.trim().length > 0;
+
+                return (
+                    Boolean(item.Id) ||
+                    hasProduct ||
+                    hasQuantity ||
+                    hasUnitPrice ||
+                    hasServiceDate ||
+                    hasDescription
+                );
+            });
+            if (nonBlankRecords.length === 0) {
+                this.isLoading = false;
+                this.displayToast('Nothing to submit', 'Add or edit at least one product row first.', 'warning');
+                return;
+            }
+            const serializedRecords =JSON.stringify(nonBlankRecords);
+            console.log('Serialized Records to submit: ', serializedRecords);
+           // await submitProducts({objectApiName:this.objectApiName,records:serializedRecords});
+            this.displayToast('Success Upserting record',this.objectApiName + ' Upsert Was Successful','success');
+        }catch(error){
+            console.error('Error Upserting ' + this.objectApiName + ' Product:', error);
+            this.displayToast(
+                'Error Upserting record',
+                error?.body?.message || 'Record upsert failed.',
+                'error'
+            );
+        }finally{
+            this.isLoading = false;
+        }   
+        this.isLoading = false;
+     }
 
     displayToast(lab,msg,vary){
         Toast.show({
