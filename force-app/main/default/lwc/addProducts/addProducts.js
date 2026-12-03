@@ -1,6 +1,6 @@
 import { LightningElement,api,track,wire } from 'lwc';
 import listLineItems from '@salesforce/apex/AddProductService.queryLineItemRecords';
-import getPriceBook from '@salesforce/apex/AddProductService.getPricebookId';
+import getPriceBookId from '@salesforce/apex/AddProductService.getPricebookId';
 import {deleteRecord} from  'lightning/uiRecordApi';
 import updatePriceBook2 from '@salesforce/apex/AddProductService.updatePriceBook2';
 import getPriceBookEntries from '@salesforce/apex/AddProductService.getPriceBookEntries';
@@ -64,7 +64,7 @@ export default class AddProducts extends LightningElement {
         }   
      }
 
-    @wire(getPriceBook, { query: '$priceBookQuery' })
+    @wire(getPriceBookId, { query: '$priceBookQuery' })
     wiredPriceBook2Id({ data, error }) {
         if (data) {
             this.pricebook2Id = data.length > 0 ? this.resolvePriceBookId(data[0]) : null;
@@ -155,24 +155,7 @@ export default class AddProducts extends LightningElement {
         }
     }
     
-    // handleChange(event) {
-    //     const index = Number(event.currentTarget.dataset.index);
-    //     const field = event.currentTarget.dataset.name;
-    //     if (index < 0 || !field) {
-    //         return;
-    //     }
-
-    //     let rawValue = event.target.value;
-    //     if (field === 'Quantity' || field === 'UnitPrice') {
-    //         rawValue = rawValue === '' || rawValue === null ? null : Number(rawValue);
-    //     }
-
-    //     this.records = this.records.map((row, idx) =>
-    //         idx === index ? { ...row, [field]: rawValue } : row
-    //     );
-    //     console.log('Records after change: ', JSON.stringify(this.records));
-    // }
-
+   
     handleChange(event) {
         const rowKey = event.currentTarget.dataset.rowKey;
         const fieldName = event.currentTarget.name;
@@ -235,19 +218,11 @@ export default class AddProducts extends LightningElement {
             }
     }
 
-    submitRecords(event){
-        console.log('Submitting Object Api Name: '+this.objectApiName);
+    async submitRecords(event) {
         event.preventDefault();
-         //Update of record already exists or insert if it does not exist. This is done in the Apex class AddProductService.
         this.isLoading = true;
-        this.records.forEach((line) => {
-            if (!line.Id) {
-                line.PricebookEntryId = this.priceBookEntryMap[line.Product2Id] || null;
-                line.pricebook2Id = undefined;
-            }
-        });
-        console.log('Records to submit: ', JSON.stringify(this.records));
-        try{
+
+        try {
             const nonBlankRecords = this.records.filter((item) => {
                 const hasProduct = Boolean(item.Product2Id);
                 const hasQuantity = item.Quantity !== null && item.Quantity !== undefined && item.Quantity !== '';
@@ -264,27 +239,45 @@ export default class AddProducts extends LightningElement {
                     hasDescription
                 );
             });
+
             if (nonBlankRecords.length === 0) {
-                this.isLoading = false;
                 this.displayToast('Nothing to submit', 'Add or edit at least one product row first.', 'warning');
                 return;
             }
-            const serializedRecords =JSON.stringify(nonBlankRecords);
+
+            const payloadRecords = nonBlankRecords.map((item) => {
+                const payloadRow = {
+                    Product2Id: item.Product2Id || null,
+                    Quantity: item.Quantity ?? null,
+                    UnitPrice: item.UnitPrice ?? null,
+                    ServiceDate: item.ServiceDate || null,
+                    Description: item.Description ?? ''
+                };
+
+                if (item.Id) {
+                    payloadRow.Id = item.Id;
+                }
+
+                return payloadRow;
+            });
+
+            const serializedRecords = JSON.stringify(payloadRecords);
             console.log('Serialized Records to submit: ', serializedRecords);
-           // await submitProducts({objectApiName:this.objectApiName,records:serializedRecords});
-            this.displayToast('Success Upserting record',this.objectApiName + ' Upsert Was Successful','success');
-        }catch(error){
+
+            await submitProducts({objectApiName: this.objectApiName,records: serializedRecords, recordId: this.recordId, pricebook2Id: this.pricebook2Id });
+
+            this.displayToast('Success Upserting record', this.objectApiName + ' Upsert Was Successful', 'success');
+        } catch (error) {
             console.error('Error Upserting ' + this.objectApiName + ' Product:', error);
             this.displayToast(
                 'Error Upserting record',
                 error?.body?.message || 'Record upsert failed.',
                 'error'
             );
-        }finally{
+        } finally {
             this.isLoading = false;
-        }   
-        this.isLoading = false;
-     }
+        }
+    }
 
     displayToast(lab,msg,vary){
         Toast.show({

@@ -19,8 +19,16 @@ public with sharing class AddProductService {
                 throw auraEx;
         }
     }
-    @AuraEnabled
-    public static void  submitProducts(String objectApiName, String records) {
+    private static Id getPricebookEntryId(Id product2Id, Id pricebook2Id) {
+        if (product2Id == null || pricebook2Id == null) {
+            return null;
+        }
+        PricebookEntry pbe = [SELECT Id FROM PricebookEntry WHERE Product2Id = :product2Id AND Pricebook2Id = :pricebook2Id LIMIT 1];
+        return pbe != null ? pbe.Id : null;
+    }
+    
+   @AuraEnabled
+    public static void  submitProducts(String objectApiName, String records, String recordId, String pricebook2Id) {
         
         if(String.isBlank(objectApiName) || records == null || String.isBlank(records)) {
             throw new AuraHandledException('Missing target object or records.');
@@ -28,56 +36,182 @@ public with sharing class AddProductService {
         if(!Schema.getGlobalDescribe().containsKey(objectApiName)) {
             throw new AuraHandledException('Unsupported object API name: ' + objectApiName);
         }
-        try{       
-                System.debug('==== OBJECT API NAME ==== ' + objectApiName);
-                system.debug('==== RECORDS ===='+records);
-                if(objectApiName == 'Opportunity'){
-                    List<OpportunityLineItem> LineItems = (List<OpportunityLineItem>) JSON.deserialize(records, List<OpportunityLineItem>.class);
+        List<OpportunityLineItem> oppLineItems = new List<OpportunityLineItem>();
+        List<OrderItem> orderLineItems = new List<OrderItem>() ;
+        List<QuoteLineItem> quoteLineItems = new List<QuoteLineItem>(); 
+        try{   
+            Id parentId = (Id) recordId;
+            Set<Id> products2Ids = new Set<Id>();
+            products2Ids = buildProduct2IdListToGetPricebookEntry(records);
+            
+            // Call getPricebookEntryMapByProductId to map the product2IDs of each row with the parent PriceBookId2 of the parent object to get itmes PBEntry
+            Map<Id,Id> priceBookEntryMap = getPricebookEntryMapByProductId(pricebook2Id,products2Ids);
+            if(priceBookEntryMap.isEmpty()){
+                throw new AuraHandledException('Price Book Entry could not be found for product');
+            }
+            List<Object> rawRows = (List<Object>) JSON.deserializeUntyped(records);
+System.debug('====rawRows===='+rawRows );
+            for (Object rawRow : rawRows) {
+                Map<String, Object> rowMap = (Map<String, Object>) rawRow;
 
-                }else if(objectApiName == 'Order'){
-                    List<OrderItem> LineItems = (List<OrderItem>) JSON.deserialize(records, List<OrderItem>.class);
-                }else if(objectApiName == 'Quote'){
-                    List<QuoteLineItem> LineItems = (List<QuoteLineItem>) JSON.deserialize(records, List<QuoteLineItem>.class);
-                }else{
-                    throw new AuraHandledException('Unsupported object API name: ' + objectApiName);
+                String idStr = rowMap.get('Id') == null ? null : String.valueOf(rowMap.get('Id')).trim();
+                String prodStr = rowMap.get('Product2Id') == null ? null : String.valueOf(rowMap.get('Product2Id')).trim();
+
+                Id lineItemId = String.isBlank(idStr) ? null : (Id) idStr;
+                Id product2Id = String.isBlank(prodStr) ? null : (Id) prodStr;
+
+                if (lineItemId == null && product2Id == null) {
+                    AuraHandledException auraEx = new AuraHandledException('Please select a Product for each new line item before submitting.');
+                    auraEx.setMessage('Please select a Product for each new line item before submitting.');
+                    throw auraEx;
                 }
 
-                //  Schema.SObjectType sObjType = Schema.getGlobalDescribe().get(objectApiName);
-                //  SObject newSObjectRecord = sObjType.newSObject((Id) recordId);
-                // Perform any necessary updates to the newSObjectRecord here
-                // List<SObject> sObjectList = (List<SObject>) JSON.deserialize(records, List<SObject>.class);
-                // Map<String,Object> product = (Map<String,Object>) sObj.getPopulatedFieldsAsMap();
-                // for(SObject sObj : sObjectList) {
+                String qtyRaw = rowMap.get('Quantity') == null ? '' : String.valueOf(rowMap.get('Quantity')).trim();
+                String priceRaw = rowMap.get('UnitPrice') == null ? '' : String.valueOf(rowMap.get('UnitPrice')).trim();
+                String descRaw = rowMap.get('Description') == null ? null : String.valueOf(rowMap.get('Description'));
+                String dateRaw = rowMap.get('ServiceDate') == null ? '' : String.valueOf(rowMap.get('ServiceDate')).trim();
 
-                //     //Now chck for existence of Id values for line item and product2. If both are null, then throw an exception to the user to select a product.
-                //     Id lineItemId = product.get('Id') == null || String.valueOf(product.get('Id')) == ''
-                //     ? null
-                //     : (Id) product.get('Id');
+                Decimal quantity = String.isBlank(qtyRaw) ? null : Decimal.valueOf(qtyRaw);
+                Decimal unitPrice = String.isBlank(priceRaw) ? null : Decimal.valueOf(priceRaw);
+                String description = String.isBlank(descRaw) ? null : descRaw;
+                Date serviceDate = String.isBlank(dateRaw) ? null : Date.valueOf(dateRaw);
 
-                //     Id product2Id = product.get('Product2Id') == null || String.valueOf(product.get('Product2Id')) == ''
-                //         ? null
-                //         : (Id) product.get('Product2Id');
-
-                //     if (lineItemId == null && product2Id == null) {
-                //         // Skip or throw an AuraHandledException if a row has edits without a selected product
-                //         throw new AuraHandledException('Please select a Product for each new line item before submitting.');
-                //     }
-
-                    
-                //     Decimal quantity = (Decimal) product.get('Quantity') == null || String.valueOf(product.get('Quantity')).trim().equals('') ? null : (Decimal) product.get('Quantity');
-                //     Integer unitPrice = (Integer) product.get('UnitPrice') == null || String.valueOf(product.get('UnitPrice')).trim().equals('') ? null : (Integer) product.get('UnitPrice');
-                //     String description = (String) product.get('Description') == null || String.valueOf(product.get('Description')).trim().equals('') ? null : (String) product.get('Description');
-                //     Date serviceDate = (Date) product.get('ServiceDate') == null || String.valueOf(product.get('ServiceDate')).trim().equals('') ? null : (Date) product.get('ServiceDate');
-                    
-                
-                // 
-            } catch (Exception e) {
-                AuraHandledException auraEx = new AuraHandledException('Unable to submit record.'); 
-                auraEx.setMessage('Unable to submit record.'); 
-                throw auraEx;
+                Id pricebookEntryId = priceBookEntryMap.get(product2Id);
+System.debug('====pricebookEntryId===='+pricebookEntryId );
+                if (pricebookEntryId == null) {
+                    AuraHandledException auraEx = new AuraHandledException('Price Book Entry could not be found for product: ' + product2Id);
+                    auraEx.setMessage('Price Book Entry could not be found for product: ' + product2Id);
+                    throw auraEx;
+                }
+                // Build OpportunityLineItem, OrderItem, or QuoteLineItem from these parsed values
+                if(objectApiName == 'Opportunity'){
+                    OpportunityLineItem lineItem = (OpportunityLineItem)buildLineItemRecord(objectApiName, parentId, lineItemId, pricebookEntryId, quantity, unitPrice, serviceDate, description);                  
+System.debug('====OpportunityLineItem===='+lineItem );
+                    oppLineItems.add(lineItem);
+                } else if(objectApiName == 'Order'){
+                    OrderItem lineItem = (OrderItem)buildLineItemRecord(objectApiName, parentId, lineItemId, pricebookEntryId, quantity, unitPrice, serviceDate, description);
+                    orderLineItems.add(lineItem);
+                } else if(objectApiName == 'Quote'){
+                    QuoteLineItem lineItem = (QuoteLineItem)buildLineItemRecord(objectApiName,  parentId,lineItemId, pricebookEntryId, quantity, unitPrice, serviceDate, description);
+                    quoteLineItems.add(lineItem);
+                } else {
+                    throw new AuraHandledException('Unsupported object API name: ' + objectApiName);
+                }
+               
+            }//FOR
+            if(oppLineItems.size() > 0){
+                upsert oppLineItems;
+            }else if(orderLineItems.size() > 0){
+                upsert orderLineItems;
+            }else if(quoteLineItems.size() > 0){
+                upsert quoteLineItems;
+            }else{
+                throw new AuraHandledException('No line items to upsert.');
             }
+        } catch (Exception e) {
+            AuraHandledException auraEx = new AuraHandledException('Unable to submit record.'); 
+            auraEx.setMessage('Unable to submit record.'); 
+            throw auraEx;
+        }
+    }
+
+    //Creates the Map of Product2Id to PricebookEntryId for the given Pricebook2Id and Set of Product2Ids
+    private static Map<Id, Id> getPricebookEntryMapByProductId(Id pricebook2Id, Set<Id> productIds) {
+        Map<Id, Id> entryByProductId = new Map<Id, Id>();
+        if (pricebook2Id == null || productIds == null || productIds.isEmpty()) {
+            return entryByProductId;
+        }
+
+        for (PricebookEntry pbe : [
+            SELECT Id, Product2Id
+            FROM PricebookEntry
+            WHERE IsActive = true
+            AND Pricebook2Id = :pricebook2Id
+            AND Product2Id IN :productIds
+        ]) {
+            entryByProductId.put(pbe.Product2Id, pbe.Id);
+        }
+
+        return entryByProductId;
+    }
+    //Maps each product's PricebookEntryId to the corresponding line item record based on the object type
+    private static Set<Id> buildProduct2IdListToGetPricebookEntry(String records){
+        Set<Id> productsIds = new Set<Id>();
+        List<Object> rawRows = (List<Object>) JSON.deserializeUntyped(records);
+        for (Object rawRow : rawRows) {
+            Map<String, Object> rowMap = (Map<String, Object>) rawRow;
+            String idStr = rowMap.get('Id') == null ? null : String.valueOf(rowMap.get('Id')).trim();
+            if(idStr != null){
+                productsIds.add(idStr);
+            }
+        }
+        return productsIds;
+
+    }
+    //Building Lineitem records for Order, Opportunity, and Quote based on the object type
+    private static SObject buildLineItemRecord(
+        String objectApiName,
+        Id parentId,
+        Id lineItemId,
+        Id pricebookEntryId,
+        Decimal quantity,
+        Decimal unitPrice,
+        Date serviceDate,
+        String description)
+    {
+        if (objectApiName == 'Opportunity') {
+                OpportunityLineItem item = new OpportunityLineItem(
+                Quantity = quantity,
+                UnitPrice = unitPrice,
+                ServiceDate = serviceDate,
+                Description = description
+            );
+            if (lineItemId != null) {
+                item.Id = lineItemId;
+            } else {
+                item.OpportunityId = parentId;
+                item.PricebookEntryId = pricebookEntryId;
+            }
+             return item;
+        }
+
+        if (objectApiName == 'Order') {
+            OrderItem item =  new OrderItem(
+                Quantity = quantity,
+                UnitPrice = unitPrice,
+                ServiceDate = serviceDate,
+                Description = description
+            );
+            if (lineItemId != null) {
+                item.Id = lineItemId;
+            } else {
+                item.OrderId = parentId;
+                item.PricebookEntryId = pricebookEntryId;
+            }
+             return item;
+        }
+
+        if (objectApiName == 'Quote') {
+             QuoteLineItem item = new QuoteLineItem(
+                Quantity = quantity,
+                UnitPrice = unitPrice,
+                ServiceDate = serviceDate,
+                Description = description
+            );
+            if (lineItemId != null) {
+                item.Id = lineItemId;
+            } else {
+                item.Id = parentId;
+                item.PricebookEntryId = pricebookEntryId;
+            }
+           return item;
+        }
+        AuraHandledException auraEx = new AuraHandledException('Unsupported object API name: ' + objectApiName);
+        auraEx.setMessage('Unsupported object API name: ' + objectApiName);
+        throw auraEx;
     }
     
+    // Attached the correct pricebook to the record based on the object type and record ID
      @AuraEnabled()
      public static void updatePriceBook2(String pricebook2Id, string objectApiName, String recordId){
        try {
