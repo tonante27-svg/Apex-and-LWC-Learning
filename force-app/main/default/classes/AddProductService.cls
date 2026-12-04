@@ -29,7 +29,10 @@ public with sharing class AddProductService {
     
    @AuraEnabled
     public static void  submitProducts(String objectApiName, String records, String recordId, String pricebook2Id) {
-        
+system.debug('====objectApiName===='+objectApiName );
+system.debug('====records===='+records );
+system.debug('====recordId===='+recordId );
+system.debug('====pricebook2Id===='+pricebook2Id );
         if(String.isBlank(objectApiName) || records == null || String.isBlank(records)) {
             throw new AuraHandledException('Missing target object or records.');
         }
@@ -70,11 +73,18 @@ System.debug('====rawRows===='+rawRows );
                 String priceRaw = rowMap.get('UnitPrice') == null ? '' : String.valueOf(rowMap.get('UnitPrice')).trim();
                 String descRaw = rowMap.get('Description') == null ? null : String.valueOf(rowMap.get('Description'));
                 String dateRaw = rowMap.get('ServiceDate') == null ? '' : String.valueOf(rowMap.get('ServiceDate')).trim();
-
+System.debug('====qtyRaw===='+qtyRaw );
+System.debug('====priceRaw===='+priceRaw );
+System.debug('====descRaw===='+descRaw );
+System.debug('====dateRaw===='+dateRaw );
                 Decimal quantity = String.isBlank(qtyRaw) ? null : Decimal.valueOf(qtyRaw);
                 Decimal unitPrice = String.isBlank(priceRaw) ? null : Decimal.valueOf(priceRaw);
                 String description = String.isBlank(descRaw) ? null : descRaw;
                 Date serviceDate = String.isBlank(dateRaw) ? null : Date.valueOf(dateRaw);
+System.debug('====quantity===='+quantity );
+System.debug('====unitPrice===='+unitPrice );
+System.debug('====description===='+description );
+System.debug('====serviceDate===='+serviceDate );
 
                 Id pricebookEntryId = priceBookEntryMap.get(product2Id);
 System.debug('====pricebookEntryId===='+pricebookEntryId );
@@ -100,10 +110,13 @@ System.debug('====OpportunityLineItem===='+lineItem );
                
             }//FOR
             if(oppLineItems.size() > 0){
+System.debug('====oppLineItems===='+oppLineItems );
                 upsert oppLineItems;
             }else if(orderLineItems.size() > 0){
+System.debug('====orderLineItems===='+orderLineItems );
                 upsert orderLineItems;
             }else if(quoteLineItems.size() > 0){
+System.debug('====quoteLineItems===='+quoteLineItems );
                 upsert quoteLineItems;
             }else{
                 throw new AuraHandledException('No line items to upsert.');
@@ -117,6 +130,8 @@ System.debug('====OpportunityLineItem===='+lineItem );
 
     //Creates the Map of Product2Id to PricebookEntryId for the given Pricebook2Id and Set of Product2Ids
     private static Map<Id, Id> getPricebookEntryMapByProductId(Id pricebook2Id, Set<Id> productIds) {
+ system.debug('==ENTRYMAP==pricebook2Id===='+pricebook2Id );
+ system.debug('==ENTRYMAP ==productIds===='+productIds );
         Map<Id, Id> entryByProductId = new Map<Id, Id>();
         if (pricebook2Id == null || productIds == null || productIds.isEmpty()) {
             return entryByProductId;
@@ -131,20 +146,22 @@ System.debug('====OpportunityLineItem===='+lineItem );
         ]) {
             entryByProductId.put(pbe.Product2Id, pbe.Id);
         }
-
+system.debug('==ENTRYMAP==entryByProductId===='+entryByProductId );
         return entryByProductId;
     }
     //Maps each product's PricebookEntryId to the corresponding line item record based on the object type
     private static Set<Id> buildProduct2IdListToGetPricebookEntry(String records){
+system.debug('=BP2===records===='+records );
         Set<Id> productsIds = new Set<Id>();
         List<Object> rawRows = (List<Object>) JSON.deserializeUntyped(records);
         for (Object rawRow : rawRows) {
             Map<String, Object> rowMap = (Map<String, Object>) rawRow;
-            String idStr = rowMap.get('Id') == null ? null : String.valueOf(rowMap.get('Id')).trim();
+            String idStr = rowMap.get('Product2Id') == null ? null : String.valueOf(rowMap.get('Product2Id')).trim();
             if(idStr != null){
                 productsIds.add(idStr);
             }
         }
+system.debug('==BP2==productsIds===='+productsIds );
         return productsIds;
 
     }
@@ -159,6 +176,15 @@ System.debug('====OpportunityLineItem===='+lineItem );
         Date serviceDate,
         String description)
     {
+System.debug('==BLIR==objectApiName===='+objectApiName );
+System.debug('==BLIR==parentId===='+parentId );
+System.debug('==BLIR==lineItemId===='+lineItemId );
+System.debug('==BLIR==pricebookEntryId===='+pricebookEntryId );
+System.debug('==BLIR==quantity===='+quantity );
+System.debug('==BLIR==unitPrice===='+unitPrice );
+System.debug('==BLIR==serviceDate===='+serviceDate );
+System.debug('==BLIR==description===='+description );
+
         if (objectApiName == 'Opportunity') {
                 OpportunityLineItem item = new OpportunityLineItem(
                 Quantity = quantity,
@@ -169,6 +195,8 @@ System.debug('====OpportunityLineItem===='+lineItem );
             if (lineItemId != null) {
                 item.Id = lineItemId;
             } else {
+system.debug('==BLI==parentId===='+parentId );
+system.debug('==BLI==pricebookEntryId===='+pricebookEntryId );
                 item.OpportunityId = parentId;
                 item.PricebookEntryId = pricebookEntryId;
             }
@@ -185,6 +213,8 @@ System.debug('====OpportunityLineItem===='+lineItem );
             if (lineItemId != null) {
                 item.Id = lineItemId;
             } else {
+system.debug('==BLIR==parentId===='+parentId );
+system.debug('==BLIR==pricebookEntryId===='+pricebookEntryId );
                 item.OrderId = parentId;
                 item.PricebookEntryId = pricebookEntryId;
             }
@@ -201,6 +231,8 @@ System.debug('====OpportunityLineItem===='+lineItem );
             if (lineItemId != null) {
                 item.Id = lineItemId;
             } else {
+system.debug('==BLIR==parentId===='+parentId );
+system.debug('==BLIR==pricebookEntryId===='+pricebookEntryId );
                 item.Id = parentId;
                 item.PricebookEntryId = pricebookEntryId;
             }
@@ -227,7 +259,9 @@ System.debug('====OpportunityLineItem===='+lineItem );
             SObject newSObjectRecord = sObjType.newSObject((Id) recordId);
             Id pbId = String.isBlank(pricebook2Id) ? null : (Id) pricebook2Id;
             newSObjectRecord.put('Pricebook2Id', pbId);
-
+            
+          
+system.debug(newSObjectRecord.getSObjectType().getDescribe().getName() + ' record to update: ' + newSObjectRecord);
             update newSObjectRecord;
         } catch (AuraHandledException ahe) {
             throw ahe;
