@@ -35,9 +35,9 @@ export default class AddProducts extends LightningElement {
              this.parentId = this.objectApiNameMap[this.objectApiName];
 console.log('* MAPPED OBJECT API NAME *->  '+this.parentId);
         }
-        this.priceBookQuery = `SELECT Id, Pricebook2Id
-            FROM ${this.objectApiName}
-            WHERE Id = '${this.recordId}' LIMIT 1`;
+        // this.priceBookQuery = `SELECT Id, Pricebook2Id
+        //     FROM ${this.objectApiName}
+        //     WHERE Id = '${this.recordId}' LIMIT 1`;
         this.query = `SELECT Pricebook2Id FROM ${this.objectApiName}
             WHERE Id = '${this.recordId}' LIMIT 1`;
         if (this.objectApiName === 'Opportunity'){
@@ -61,7 +61,7 @@ console.log('* MAPPED OBJECT API NAME *->  '+this.parentId);
        
     }
 
-    @wire(getPriceBookId, { query: '$priceBookQuery' })
+    @wire(getPriceBookId, { objectApiName: '$objectApiName', recordId: '$recordId' })
     wiredPriceBook2Id({ data, error }) {
         if (data) {
             this.pricebook2Id = data.length > 0 ? this.resolvePriceBookId(data[0]) : null;
@@ -72,8 +72,9 @@ console.log('PriceBook2Id:', this.pricebook2Id);
             }
         } else if (error) {
             console.error('Error while fetching PriceBook data from ', this.objectApiName, error);
+            this.isLoading = false;
         }
-        this.isLoading = false;
+        
     }
 
     resolvePriceBookId(record) {
@@ -309,50 +310,14 @@ console.log('Wired Line Items:', data);
     }
 
     validateInput(){
-    console.log('0 - Validating Input:', this.records);
-        if (!Array.isArray(this.records) || this.records.length === 0) {
-            this.displayToast(
-                'Missing Required Fields',
-                'Please add a product before submitting.',
-                'error'
-            );
-            return false;
-        }
-        // Find rows that contain data but are missing required fields.
-        const invalidRows = this.records.filter(row => {
-            const hasAnyData =
-            row.Id ||
-            row.Product2Id ||
-            row.Quantity !== null && row.Quantity !== undefined && row.Quantity !== '' ||
-            row.UnitPrice !== null && row.UnitPrice !== undefined && row.UnitPrice !== '';
+    const allValid = [
+    ...this.template.querySelectorAll('lightning-input'),
+    ].reduce((validSoFar, inputCmp) => {
+    inputCmp.reportValidity();
+    return validSoFar && inputCmp.checkValidity();
+    },true);
 
-            // Ignore completely empty placeholder rows.
-            if (!hasAnyData) {
-                return false;
-            }
-
-            return(
-            !row.Product2Id|
-            row.Quantity === undefined||
-            row.Quantity === null||
-            row.Quantity === ''||           
-            row.UnitPrice === undefined||   
-            row.UnitPrice === null ||   
-            row.UnitPrice === ''
-            ); 
-        });
-        if (invalidRows.length > 0) {
-            this.displayToast(
-                'Missing Required Fields',
-                `Please complete all required fields in ${invalidRows.length} product row(s).`,
-                'error'
-            );
-
-            console.log('Invalid Rows:', invalidRows);
-            return false;
-        }
-
-        return true;
+    return allValid;
     }
     
 }

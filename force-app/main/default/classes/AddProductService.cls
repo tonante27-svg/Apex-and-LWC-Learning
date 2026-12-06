@@ -19,13 +19,6 @@ public with sharing class AddProductService {
                 throw auraEx;
         }
     }
-    private static Id getPricebookEntryId(Id product2Id, Id pricebook2Id) {
-        if (product2Id == null || pricebook2Id == null) {
-            return null;
-        }
-        PricebookEntry pbe = [SELECT Id FROM PricebookEntry WHERE Product2Id = :product2Id AND Pricebook2Id = :pricebook2Id LIMIT 1];
-        return pbe != null ? pbe.Id : null;
-    }
     
    @AuraEnabled
     public static void  submitProducts(String objectApiName, String records, String recordId, String pricebook2Id) {
@@ -45,14 +38,17 @@ system.debug('====pricebook2Id===='+pricebook2Id );
         try{   
             Id parentId = (Id) recordId;
             Set<Id> products2Ids = new Set<Id>();
-            products2Ids = buildProduct2IdListToGetPricebookEntry(records);
-            
+            List<Object> rawRows = (List<Object>) JSON.deserializeUntyped(records);
+            products2Ids = buildProduct2IdListToGetPricebookEntry(rawRows);
+            if(products2Ids.isEmpty()){
+                throw new AuraHandledException('No Product2Id found in the submitted records.');
+            }
             // Call getPricebookEntryMapByProductId to map the product2IDs of each row with the parent PriceBookId2 of the parent object to get itmes PBEntry
-            Map<Id,Id> priceBookEntryMap = getPricebookEntryMapByProductId(pricebook2Id,products2Ids);
+            Map<Id,Id> priceBookEntryMap = getPricebookEntryMapByProductId(pricebook2Id,Products2Ids);
             if(priceBookEntryMap.isEmpty()){
                 throw new AuraHandledException('Price Book Entry could not be found for product');
             }
-            List<Object> rawRows = (List<Object>) JSON.deserializeUntyped(records);
+            //List<Object> rawRows = (List<Object>) JSON.deserializeUntyped(records);
 System.debug('====rawRows===='+rawRows );
             for (Object rawRow : rawRows) {
                 Map<String, Object> rowMap = (Map<String, Object>) rawRow;
@@ -109,23 +105,11 @@ System.debug('====OpportunityLineItem===='+lineItem );
                 }
                
             }//FOR
-            if(oppLineItems.size() > 0){
-System.debug('====oppLineItems===='+oppLineItems );
-                upsert oppLineItems;
-            }else if(orderLineItems.size() > 0){
-System.debug('====orderLineItems===='+orderLineItems );
-                upsert orderLineItems;
-            }else if(quoteLineItems.size() > 0){
-System.debug('====quoteLineItems===='+quoteLineItems );
-                upsert quoteLineItems;
-            }else{
-                throw new AuraHandledException('No line items to upsert.');
-            }
+            Boolean upsertOK = dmlDMAO(oppLineItems, orderLineItems, quoteLineItems);
+          
         } catch (Exception e) {
-            AuraHandledException auraEx = new AuraHandledException('Unable to submit record.'); 
-            auraEx.setMessage('Unable to submit record.'); 
-            throw auraEx;
-        }
+            throw new AuraHandledException(e.getMessage());
+        } 
     }
 
     //Creates the Map of Product2Id to PricebookEntryId for the given Pricebook2Id and Set of Product2Ids
@@ -149,11 +133,11 @@ System.debug('====quoteLineItems===='+quoteLineItems );
 system.debug('==ENTRYMAP==entryByProductId===='+entryByProductId );
         return entryByProductId;
     }
+    
     //Maps each product's PricebookEntryId to the corresponding line item record based on the object type
-    private static Set<Id> buildProduct2IdListToGetPricebookEntry(String records){
-system.debug('=BP2===records===='+records );
+    private static Set<Id> buildProduct2IdListToGetPricebookEntry(List<Object> rawRows){
         Set<Id> productsIds = new Set<Id>();
-        List<Object> rawRows = (List<Object>) JSON.deserializeUntyped(records);
+        // List<Object> rawRows = (List<Object>) JSON.deserializeUntyped(records);
         for (Object rawRow : rawRows) {
             Map<String, Object> rowMap = (Map<String, Object>) rawRow;
             String idStr = rowMap.get('Product2Id') == null ? null : String.valueOf(rowMap.get('Product2Id')).trim();
@@ -165,6 +149,7 @@ system.debug('==BP2==productsIds===='+productsIds );
         return productsIds;
 
     }
+
     //Building Lineitem records for Order, Opportunity, and Quote based on the object type
     private static SObject buildLineItemRecord(
         String objectApiName,
@@ -213,7 +198,7 @@ system.debug('==BLI==pricebookEntryId===='+pricebookEntryId );
             if (lineItemId != null) {
                 item.Id = lineItemId;
             } else {
-system.debug('==BLIR==parentId===='+parentId );
+//system.debug('==BLIR==parentId===='+parentId );
 system.debug('==BLIR==pricebookEntryId===='+pricebookEntryId );
                 item.OrderId = parentId;
                 item.PricebookEntryId = pricebookEntryId;
@@ -233,7 +218,7 @@ system.debug('==BLIR==pricebookEntryId===='+pricebookEntryId );
             } else {
 system.debug('==BLIR==parentId===='+parentId );
 system.debug('==BLIR==pricebookEntryId===='+pricebookEntryId );
-                item.Id = parentId;
+                item.QuoteId = parentId;
                 item.PricebookEntryId = pricebookEntryId;
             }
            return item;
@@ -271,11 +256,35 @@ system.debug(newSObjectRecord.getSObjectType().getDescribe().getName() + ' recor
     }
     
     @AuraEnabled(cacheable=true)
-     public static List<sObject> getPricebookId(String query){
+     public static List<SObject> getPricebookId(String objectApiName, String recordId) {
         try {
-              return Database.query(query);
-        } catch (Exception e) {
-            throw new AuraHandledException(e.getMessage());
+            if(objectApiName == 'Opportunity'){
+                List<Opportunity> opp = [SELECT Id, Pricebook2Id
+                    FROM Opportunity
+                    WHERE Id =: recordId WITH USER_MODE LIMIT 1];
+
+                return opp.isEmpty() ? null : opp;
+
+                }else if(objectApiName == 'Order'){
+                    List<Order> ord = [SELECT Id, Pricebook2Id
+                        FROM Order
+                        WHERE Id =: recordId WITH USER_MODE LIMIT 1];
+
+                    return ord.isEmpty() ? null : ord;
+                     
+                }else if(objectApiName == 'Quote'){
+                    List<Quote> quote = [SELECT Id, Pricebook2Id
+                    FROM Quote
+                    WHERE Id =: recordId WITH USER_MODE LIMIT 1];
+
+                return quote.isEmpty() ? null : quote;
+               }
+            throw new AuraHandledException('Unsupported object API name: ' + objectApiName);
+          
+        } catch (AuraHandledException ahe) {
+            throw ahe;
+        }catch (Exception e) {
+            throw new AuraHandledException('Unable to retrieve the Pricebook: '+e.getMessage());
         }
     }
     /**
@@ -292,4 +301,25 @@ system.debug(newSObjectRecord.getSObjectType().getDescribe().getName() + ' recor
             throw new AuraHandledException(e.getMessage());
         }
     }
-}
+
+    static Boolean dmlDMAO(List<OpportunityLineItem> oppLineItems, List<OrderItem> orderLineItems, List<QuoteLineItem> quoteLineItems){
+        try{
+            if(oppLineItems.size() > 0){
+                upsert oppLineItems;
+                return true;
+            }else if(orderLineItems.size() > 0){
+                upsert orderLineItems;
+                return true;
+            }else if(quoteLineItems.size() > 0){
+                upsert quoteLineItems;
+                return true;
+            }else{
+                throw new AuraHandledException('No line items to upsert.');
+            }
+        }catch(exception e){
+            throw new AuraHandledException(e.getMessage());
+        }
+       //return false; 
+    }
+   
+}//Class
