@@ -105,7 +105,7 @@ System.debug('====OpportunityLineItem===='+lineItem );
                 }
                
             }//FOR
-            Boolean upsertOK = dmlDMAO(oppLineItems, orderLineItems, quoteLineItems);
+            dmlDMAO(oppLineItems, orderLineItems, quoteLineItems);
           
         } catch (Exception e) {
             throw new AuraHandledException(e.getMessage());
@@ -294,32 +294,49 @@ system.debug(newSObjectRecord.getSObjectType().getDescribe().getName() + ' recor
      * @return matching order line item records
      */
     @AuraEnabled(cacheable=true)
-    public static List<sObject>  queryLineItemRecords(String query) {
+    public static List<sObject>  queryLineItemRecords(String objectApiName, String recordId) {
         try{
-            return Database.query(query);
+            if(objectApiName == 'Opportunity'){
+                List<OpportunityLineItem> oppLI =  [SELECT Id, OpportunityId, SortOrder, PricebookEntryId, Product2Id, ProductCode, 
+                            Name, Product2.Name, Quantity, TotalPrice, UnitPrice, ListPrice, ServiceDate, Description FROM OpportunityLineItem
+                            WHERE OpportunityId =: recordId];
+                return oppLI.isEmpty() ?null : oppLI;
+
+            }else if(objectApiName == 'Order'){
+
+                List<OrderItem> ordLI =  [SELECT Id, Product2Id, Product2.Name, OrderId, PricebookEntryId,
+                            Quantity, UnitPrice, ListPrice, TotalPrice, ServiceDate, Description FROM OrderItem
+                            WHERE OrderId =: recordId];
+                return ordLI.isEmpty() ?null : ordLI;
+            }else if(objectApiName == 'Quote'){
+                List<QuoteLineItem> quoteLI = [SELECT Id, IsDeleted, LineNumber,QuoteId,
+                            PricebookEntryId,Quantity,UnitPrice,Product2Id, Product2.Name,
+                            Description, ServiceDate, ListPrice, TotalPrice FROM QuoteLineItem
+                            WHERE QuoteId =: recordId];
+                return quoteLI.isEmpty() ?null : quoteLI;
+            }
+            throw new AuraHandledException('Unsupported object API name: ' + objectApiName);
+        }catch(AuraHandledException ahe){
+            throw ahe;
         }catch(exception e){
-            throw new AuraHandledException(e.getMessage());
+            throw new AuraHandledException('Unable to retrieve the line items: '+e.getMessage());
         }
     }
 
-    static Boolean dmlDMAO(List<OpportunityLineItem> oppLineItems, List<OrderItem> orderLineItems, List<QuoteLineItem> quoteLineItems){
+    static void dmlDMAO(List<OpportunityLineItem> oppLineItems, List<OrderItem> orderLineItems, List<QuoteLineItem> quoteLineItems){
         try{
             if(oppLineItems.size() > 0){
-                upsert oppLineItems;
-                return true;
+                Database.upsert(oppLineItems,AccessLevel.USER_MODE);
             }else if(orderLineItems.size() > 0){
-                upsert orderLineItems;
-                return true;
+                Database.upsert(orderLineItems,AccessLevel.USER_MODE);
             }else if(quoteLineItems.size() > 0){
-                upsert quoteLineItems;
-                return true;
+                Database.upsert(quoteLineItems,AccessLevel.USER_MODE);
             }else{
                 throw new AuraHandledException('No line items to upsert.');
             }
         }catch(exception e){
             throw new AuraHandledException(e.getMessage());
         }
-       //return false; 
     }
    
 }//Class

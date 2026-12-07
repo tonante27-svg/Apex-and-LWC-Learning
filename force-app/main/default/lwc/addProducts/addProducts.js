@@ -35,29 +35,6 @@ export default class AddProducts extends LightningElement {
              this.parentId = this.objectApiNameMap[this.objectApiName];
 console.log('* MAPPED OBJECT API NAME *->  '+this.parentId);
         }
-        // this.priceBookQuery = `SELECT Id, Pricebook2Id
-        //     FROM ${this.objectApiName}
-        //     WHERE Id = '${this.recordId}' LIMIT 1`;
-        this.query = `SELECT Pricebook2Id FROM ${this.objectApiName}
-            WHERE Id = '${this.recordId}' LIMIT 1`;
-        if (this.objectApiName === 'Opportunity'){
-            this.query=`SELECT Id, OpportunityId, SortOrder, PricebookEntryId, Product2Id, ProductCode, 
-                Name, Product2.Name, Quantity, TotalPrice, UnitPrice, ListPrice, ServiceDate, Description FROM OpportunityLineItem
-                WHERE OpportunityId = '${this.recordId}'`;
-               
-        }else if(this.objectApiName ==='Order'){
-            this.query = `SELECT Id, Product2Id, Product2.Name, OrderId, PricebookEntryId,
-                Quantity, UnitPrice, ListPrice, TotalPrice, ServiceDate, Description FROM OrderItem
-                WHERE OrderId = '${this.recordId}'`;
-            
-        }else if(this.objectApiName ==='Quote'){
-            this.query= `SELECT Id, IsDeleted, LineNumber,QuoteId,
-                PricebookEntryId,Quantity,UnitPrice,Product2Id, Product2.Name,
-                Description, ServiceDate, ListPrice, TotalPrice FROM QuoteLineItem
-                WHERE QuoteId = '${this.recordId}'`;
-        }
-        
-        console.log( `* HERE'S THE LINE ITEM QEURY *->  ${this.query}`);
        
     }
 
@@ -93,7 +70,7 @@ console.log('PriceBookEntry:', entry);
         }   
      }
 
-    @wire(listLineItems, { query: '$query' })
+    @wire(listLineItems, { objectApiName: '$objectApiName', recordId: '$recordId' })
     wiredLineItems({ data, error }) {
 console.log('Wired Line Items:', data);
         if (data) {
