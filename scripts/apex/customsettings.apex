@@ -1,2 +1,11 @@
-CSOrgControlService cso = new CSOrgControlService();
-cso.compareInstanceVSDefault();
+Org_Controls__c csInst= CSOrgControlService.getInstances();
+Org_Controls__c csDefa = CSOrgControlService.getDefaults();
+Country_Config__c cc= Country_Config__c.getValues('US');
+Country_Config__c cc2 =  Country_Config__c.getInstance('US');
+String countryName =  cc.Name;
+Boolean hasCountryVAT = cc.Requires_VAT__c;
+String iso3661a = cc.Default_Currency__c ;
+String iso3661b = cc2.Default_Currency__c ;
+system.debug('iso3661b >>'+iso3661b );
+system.debug('iso3661a >>'+iso3661a );
+Assert.areEqual(iso3661b, iso3661a);
