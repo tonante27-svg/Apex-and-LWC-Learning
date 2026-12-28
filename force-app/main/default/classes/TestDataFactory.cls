@@ -64,4 +64,35 @@ public with sharing class TestDataFactory {
         }
         return acctList;
     }
+
+    public static List<Order> createOrder(){
+        List<Order> oList = new List<Order>();
+        Order o = new Order(
+            Name = 'Order Name',
+            AccountId = createNewAccount()[0].Id
+        );
+        oList.add(o);
+        if (!oList.isEmpty()) {
+            Database.insert(oList, System.AccessLevel.USER_MODE);
+        }
+
+        return oLIst;
+    }
+
+    // 1. Create a test User
+    public static List<TestShipment__c> createNewTShipments() {
+        List<TestShipment__c> tsList= new List<TestShipment__c>();
+            TestShipment__c ts = new TestShipment__c(
+                Order__c = createOrder()[0].Id,
+                Shipment_Status__c = 'Draft',
+                Tracking_Number__c = 'TSN'+String.valueOf(System.currentTimeMillis()) + Math.abs(Crypto.getRandomInteger()),
+                Ship_Date__c=  System.today(),
+                Delivery_Date__c = System.today()
+            );
+            tsList.add(ts);
+                if (!tsList.isEmpty()) {
+                Database.insert(tsList, System.AccessLevel.USER_MODE);
+            }
+            return tsList;
+    }
 }

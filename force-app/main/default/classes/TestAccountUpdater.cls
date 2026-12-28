@@ -2,7 +2,7 @@
 public with sharing class TestAccountUpdater {
     @TestSetup 
     public static void createData (){
-       Account acc = TestDataFactory.createNewAccount();
+       List<Account> acc = TestDataFactory.createNewAccount();
     }
 
     @IsTest
