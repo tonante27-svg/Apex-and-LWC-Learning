@@ -14,9 +14,9 @@ public with sharing class OpportunityManager {
   }
 
   public static List<Opportunity> allClosedOpportunities() {
-    List<Opportunity> allClosedOppty = [
-      SELECT Id Name
-      FROM Opportuity
+    return [
+      SELECT Id, Name
+      FROM Opportunity
       WHERE stageName = 'Closed-Won'
     ];
   }

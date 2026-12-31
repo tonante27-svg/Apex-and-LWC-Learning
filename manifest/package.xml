@@ -32,5 +32,18 @@
         <members>*</members>
         <name>StaticResource</name>
     </types>
-    <version>65.0</version>
+    <types>
+        <members>*</members>
+        <name>LightningMessageChannel</name>
+    </types>
+    <types>
+        <members>*</members>
+        <name>CustomObject</name>
+    </types>
+    <types>
+        <members>Display_Test_Shipment_IDs</members>
+        <members>Screen_Trade_Show_Contact_Form</members>
+        <name>Flow</name>
+    </types>
+    <version>68.0</version>
 </Package>

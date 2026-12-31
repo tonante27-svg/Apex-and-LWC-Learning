@@ -1,16 +1,22 @@
 <template>
-    <lightning-card title='Extended Data Table' icon-name="standard:account" variant="base">
+  <lightning-card
+    title="Extended Data Table"
+    icon-name="standard:account"
+    variant="base"
+  >
+    <template if:true={errors}>
+      <div role="alert" class="slds-text-color_error slds-p-around_small">
+        {errors.body.message}
+      </div>
+    </template>
     <lightning-datatable
-        key-field="id"
-        data={records}
-        columns={columnList}
-      ></lightning-datatable>
-      <br/><br/>
-      <c-ltngdatatable>
-        key-field="Id"
-        data={records}
-        columns={columnList}
-        </c-ltngdatatable>
-    </lightning-card>
-    
+      key-field="id"
+      data={records}
+      columns={columnList}
+    ></lightning-datatable>
+    <br /><br />
+    <c-ltngdatatable>
+      key-field="Id" data={records} columns={columnList}
+    </c-ltngdatatable>
+  </lightning-card>
 </template>

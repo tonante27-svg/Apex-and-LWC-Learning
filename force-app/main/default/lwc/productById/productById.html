@@ -9,8 +9,8 @@
         <div>{product.Name} {product.ProductCode} {product.Family}</div>
       </template>
 
-      <template if:false={product}>
-        <span class="slds-text-color_error">{error.body.message}</span>
+      <template if:true={error}>
+        <span class="slds-text-color_error"> {errorMessage} </span>
       </template>
     </div>
   </lightning-card>

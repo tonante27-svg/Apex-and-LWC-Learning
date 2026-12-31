@@ -17,13 +17,13 @@ const columns = [
         { label: "Banking", value: "Banking" },
         { label: "Chemical", value: "Chemical" },
         { label: "Apparel", value: "Apparel" },
-        { label: "IT", value: "IT" },
+        { label: "IT", value: "IT" }
       ],
-      variant: "label-hidden",
-    },
+      variant: "label-hidden"
+    }
   },
   { label: "Phone", fieldName: "Phone", type: "phone" },
-  { label: "Type", fieldName: "Type" },
+  { label: "Type", fieldName: "Type" }
 ];
 export default class Datatabledemo extends LightningElement {
   @track columnList = columns;
@@ -33,11 +33,11 @@ export default class Datatabledemo extends LightningElement {
   @wire(ListAccounts)
   wireAccounts({ data, error }) {
     if (data) {
-      this.error = undefined;
+      this.errors = undefined;
       this.records = data;
-    }
-    if (error) {
+    } else if (error) {
       this.errors = error;
+      this.records = undefined;
     }
   }
 }

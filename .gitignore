@@ -1,43 +1,58 @@
-# ===========================
-# Salesforce DX / SFDX
-# ===========================
-.sfdx/
+# Salesforce DX
 .sf/
+.sfdx/
 .localdevserver/
+deploy-options.json
+
+# VS Code
+.vscode/*
 .vscode/
 !.vscode/extensions.json
 !.vscode/launch.json
 !.vscode/settings.json
 
-# ===========================
+# LWC autocomplete
+**/lwc/jsconfig.json
+
 # Node / LWC / Jest
-# ===========================
 node_modules/
 coverage/
 .nyc_output/
+
+# Logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# ===========================
-# OS files
-# ===========================
+# ApexPMD cache
+.pmdCache
+
+# ESLint cache
+.eslintcache
+
+# Operating system files
 .DS_Store
 Thumbs.db
+ehthumbs.db
 Desktop.ini
+[Dd]esktop.ini
+$RECYCLE.BIN/
 
-# ===========================
-# Optional – uncomment if you don’t want to commit these
-# ===========================
-# package-lock.json
-# yarn.lock
+# Local environment variables
+.env
 
-# ===========================
-# Miscellaneous
-# ===========================
+# Python Salesforce Functions
+**/__pycache__/
+**/.venv/
+**/venv/
+
+# Temporary and backup files
 *.bak
 *.tmp
 *.swp
+
+# IDE files
 .idea/
 *.iml

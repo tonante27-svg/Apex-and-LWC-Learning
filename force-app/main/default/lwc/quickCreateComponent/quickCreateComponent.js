@@ -6,12 +6,13 @@ export default class QuickCreateComponent extends LightningElement {
   @api objApiName = "Case";
   @api placeToBeUsed = "Case Record Page";
   length;
+  @api usedFor = "Both Edit/New Record";
   // @track fieldsToCreate = ["Subject", "Status", "Description"];
 
   @track fieldsToCreate = [
     { objectApiName: "Case", fieldApiName: "Subject" },
     { objectApiName: "Case", fieldApiName: "Status" },
-    { objectApiName: "Case", fieldApiName: "Description" },
+    { objectApiName: "Case", fieldApiName: "Description" }
   ];
 
   connectedCallback() {
@@ -22,15 +23,13 @@ export default class QuickCreateComponent extends LightningElement {
   @wire(getMetadataRecords, {
     objectApiName: "$objApiName",
     placeToBeUsed: "$placeToBeUsed",
+    usedFor: "$usedFor"
   })
   wireMetadataRecords({ data, error }) {
     if (data) {
       console.log("Metadata ==>", data);
       this.fieldsToCreate = data.map((field) => {
-        return {
-          objectApiName: field.ObjectAPIName__r.QualifiedApiName,
-          fieldApiName: field.FieldAPIName__r.QualifiedApiName,
-        };
+        return field.FieldAPIName__r.QualifiedApiName;
       });
       if (this.fieldsToCreate.length && this.fieldsToCreate.length > 0) {
         this.length = this.fieldsToCreate.length;
@@ -43,7 +42,7 @@ export default class QuickCreateComponent extends LightningElement {
     if (error) {
       console.error(
         `Error while retrieving the Custom metadata records`,
-        error,
+        error
       );
     }
   }
@@ -54,10 +53,10 @@ export default class QuickCreateComponent extends LightningElement {
       {
         label: "Success",
         message: "The record was created!",
-        variant: "success",
+        variant: "success"
         // use default mode
       },
-      this,
+      this
     );
   }
 
@@ -68,10 +67,10 @@ export default class QuickCreateComponent extends LightningElement {
       {
         label: event.detail.message,
         message: event.detail.detail,
-        variant: "error",
+        variant: "error"
         // use default mode
       },
-      this,
+      this
     );
   }
 

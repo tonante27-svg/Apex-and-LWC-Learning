@@ -6,6 +6,6 @@ public with sharing class OrderService {
     this.price = price;
   }
   public void getTotal() {
-    system.debug(Order.calculateTotal(quantity, price));
+    system.debug(OrderMock.calculateTotal(quantity, price));
   }
 }

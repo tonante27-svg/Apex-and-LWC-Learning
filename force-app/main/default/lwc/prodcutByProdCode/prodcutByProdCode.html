@@ -15,7 +15,7 @@
         </div>
       </template>
       <template if:true={error}>
-        <span style="color: red"> {products.error.body.message} </span>
+        <span style="color: red"> {error.body.message} </span>
         <p class="slds-text-color_error">Unable to load products.</p>
       </template>
     </div>

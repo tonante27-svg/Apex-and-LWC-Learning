@@ -1,0 +1,1 @@
+SELECT StartDate, IsCode FROM DataConversionRate ORDER BY StartDate ASC
