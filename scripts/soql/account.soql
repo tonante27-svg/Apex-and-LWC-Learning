@@ -1,1 +1,9 @@
-SELECT  Id, Name,Industry,LastModifiedDate FROM Account WHERE Industry NOT IN ('Banking','Energy','Education') AND  LastModifiedDate <= LAST_N_YEARS:2
+// Use .soql files to store SOQL queries.
+// You can execute queries in VS Code by selecting the
+// query text and running the command:
+// SFDX: Execute SOQL Query with Currently Selected Text
+
+SELECT Id, Name, Industry, LastModifiedDate
+FROM Account
+WHERE Industry NOT IN ('Banking', 'Energy', 'Education')
+AND LastModifiedDate <= LAST_N_YEARS:2

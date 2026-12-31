@@ -1,7 +1,7 @@
-import { LightningElement, wire } from "lwc";
+import { LightningElement, api, wire } from "lwc";
 import getOneProduct from "@salesforce/apex/ProductController.getProductById";
 export default class ProductById extends LightningElement {
-  recordId;
+  @api recordId;
   product;
   error;
 
@@ -15,7 +15,16 @@ export default class ProductById extends LightningElement {
       this.error = error;
     }
   }
-  connectedCallback() {
-    this.recordId = "01t9H000008Fg91QAC";
+
+  // connectedCallback() {
+  //   this.recordId = "01t9H000008Fg91QAC";
+  // }
+
+  get errorMessage() {
+    return (
+      this.error?.body?.message ||
+      this.error?.message ||
+      "Unable to retrieve product"
+    );
   }
 }

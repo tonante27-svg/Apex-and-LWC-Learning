@@ -63,6 +63,13 @@ export default class QuickCase extends LightningElement {
       );
     }
   }
+  get isAccount() {
+    return this.objectApiName === "Account";
+  }
+
+  get isContact() {
+    return this.objectApiName === "Contact";
+  }
   handleInput(event) {
     console.log("Field changed →", event.target.name, event.target.value);
 

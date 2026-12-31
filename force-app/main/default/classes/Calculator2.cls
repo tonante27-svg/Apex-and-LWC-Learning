@@ -10,7 +10,7 @@ public with sharing class Calculator2 {
   public List<Integer> getEvenNumbers(List<Integer> numbers) {
     List<Integer> evenNumbers = new List<Integer>();
 
-    for (Inetger someNum : numbers) {
+    for (Integer someNum : numbers) {
       if (isEven(someNum)) {
         evenNumbers.add(someNum);
         printResult(someNum);
@@ -19,7 +19,7 @@ public with sharing class Calculator2 {
     return evenNumbers;
   }
 
-  void printResult(Integer number) {
-    system.debug(' Number ' + number + ' was an even number ');
+  void printResult(Integer myNumber) {
+    system.debug(' Number ' + myNumber + ' was an even number ');
   }
 }

@@ -1,21 +1,21 @@
-# Salesforce Metadata XML Files (prevents "No parser could be inferred" errors)
 **/*.xml
 
-# Salesforce DX build & cache folders
+# Salesforce DX build and cache folders
 .sf/
 .sfdx/
 .localdevserver/
 
-# Test coverage reports & node dependencies
-coverage/
+# Node dependencies and test coverage
 node_modules/
+coverage/
 
-# LWC generated configurations
+# Generated LWC configurations
 **/jsconfig.json
 
-# Git & IDE folders
+# Git and IDE folders
 .git/
 .vscode/
 
-# Static Resources or external libraries
+# Salesforce Static Resources and external libraries
 force-app/main/default/staticresources/
+**/staticresources/**

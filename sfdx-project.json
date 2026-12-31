@@ -5,8 +5,8 @@
       "default": true
     }
   ],
-  "name": "Udemy",
+  "name": "Master Apex Development",
   "namespace": "",
   "sfdcLoginUrl": "https://login.salesforce.com",
-  "sourceApiVersion": "65.0"
+  "sourceApiVersion": "68.0"
 }

@@ -5,15 +5,17 @@
     variant="base"
   >
     <div class="slds-var-m-around_medium">
-      <template for:each={filteredProducts} for:item="prod" for:index="index">
-        <div key={prod.Id}>
-          {index}. {prod.Name},{prod.ProductCode},{prod.Family}
-          <hr />
-        </div>
+      <template if:true={filteredProducts}>
+        <template for:each={filteredProducts} for:item="prod" for:index="index">
+          <div key={prod.Id}>
+            {index}. {prod.Name}, {prod.ProductCode}, {prod.Family}
+            <hr />
+          </div>
+        </template>
       </template>
-      <template if:true={filteredProducts.error}>
-        <span style="color: red"> {filteredProducts.error.body.message} </span>
-        <p class="slds-text-color_error">Unable to load products.</p>
+
+      <template if:true={error}>
+        <p class="slds-text-color_error">{errorMessage}</p>
       </template>
     </div>
   </lightning-card>

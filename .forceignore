@@ -1,3 +1,12 @@
+# Salesforce CLI exclusions
+package.xml
+
+# LWC configuration files
 **/jsconfig.json
 **/.eslintrc.json
+
+# LWC Jest tests
 **/__tests__/**
+
+# Node dependencies
+node_modules/

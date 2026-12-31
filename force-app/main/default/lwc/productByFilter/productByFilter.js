@@ -18,4 +18,12 @@ export default class ProductByFilter extends LightningElement {
       console.error("Error", this.error);
     }
   }
+
+  get errorMessage() {
+    return (
+      this.error?.body?.message ||
+      this.error?.message ||
+      "Unable to retrieve products"
+    );
+  }
 }
